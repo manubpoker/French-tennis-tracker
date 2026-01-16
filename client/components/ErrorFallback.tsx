@@ -59,11 +59,11 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
 
       <View style={styles.content}>
         <ThemedText type="h1" style={styles.title}>
-          Something went wrong
+          Game, Set... Error!
         </ThemedText>
 
         <ThemedText type="body" style={styles.message}>
-          Please reload the app to continue.
+          French Tennis Tracker hit an unexpected fault. Please reload to continue tracking your favorite players.
         </ThemedText>
 
         <Pressable

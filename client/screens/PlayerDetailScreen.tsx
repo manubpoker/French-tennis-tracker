@@ -1,0 +1,250 @@
+import React from "react";
+import { ScrollView, View, StyleSheet, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRoute, RouteProp, useNavigation } from "@react-navigation/native";
+import { useQuery } from "@tanstack/react-query";
+import { Feather } from "@expo/vector-icons";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+import { ThemedText } from "@/components/ThemedText";
+import { StatCard } from "@/components/StatCard";
+import { MatchCard } from "@/components/MatchCard";
+import { LoadingState } from "@/components/LoadingState";
+import { useTheme } from "@/hooks/useTheme";
+import { Spacing, BorderRadius } from "@/constants/theme";
+import { PlayersStackParamList } from "@/navigation/PlayersStackNavigator";
+import { Player, getRankingTier } from "@shared/types/tennis";
+
+type RouteType = RouteProp<PlayersStackParamList, "PlayerDetail">;
+type NavigationProp = NativeStackNavigationProp<PlayersStackParamList>;
+
+export default function PlayerDetailScreen() {
+  const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const route = useRoute<RouteType>();
+  const navigation = useNavigation<NavigationProp>();
+  const { playerId } = route.params;
+
+  const { data: player, isLoading } = useQuery<Player>({
+    queryKey: ["/api/players", playerId],
+  });
+
+  if (isLoading || !player) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+        <LoadingState count={4} />
+      </View>
+    );
+  }
+
+  const rankingTier = getRankingTier(player.ranking);
+  const rankColor =
+    rankingTier === "top10"
+      ? theme.rankGold
+      : rankingTier === "top50"
+      ? theme.rankSilver
+      : theme.rankBronze;
+
+  const winRate = player.statistics.ytdWins + player.statistics.ytdLosses > 0
+    ? Math.round(
+        (player.statistics.ytdWins /
+          (player.statistics.ytdWins + player.statistics.ytdLosses)) *
+          100
+      )
+    : 0;
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + Spacing.xl },
+      ]}
+    >
+      <View style={[styles.header, { backgroundColor: theme.backgroundDefault }]}>
+        <View style={[styles.rankBadge, { backgroundColor: rankColor }]}>
+          <ThemedText style={styles.rankNumber}>{player.ranking}</ThemedText>
+          <ThemedText style={styles.rankLabel}>ATP</ThemedText>
+        </View>
+        <View style={styles.headerInfo}>
+          <ThemedText type="h2">{player.name}</ThemedText>
+          <View style={styles.flagRow}>
+            <View style={[styles.flagBadge, { backgroundColor: theme.primary }]}>
+              <ThemedText style={styles.flagText}>FRA</ThemedText>
+            </View>
+            <ThemedText style={[styles.details, { color: theme.textSecondary }]}>
+              Age {player.age} | {player.height} | {player.plays}
+            </ThemedText>
+          </View>
+          <ThemedText style={[styles.points, { color: theme.textSecondary }]}>
+            {player.points.toLocaleString()} ranking points
+          </ThemedText>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h4" style={styles.sectionTitle}>
+          2025 Season
+        </ThemedText>
+        <View style={styles.statsGrid}>
+          <StatCard
+            label="Wins"
+            value={player.statistics.ytdWins}
+            subtitle={`${winRate}% win rate`}
+            highlight
+          />
+          <StatCard label="Losses" value={player.statistics.ytdLosses} />
+          <StatCard label="Titles" value={player.statistics.ytdTitles} />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h4" style={styles.sectionTitle}>
+          Career Highlights
+        </ThemedText>
+        <View style={styles.statsGrid}>
+          <StatCard
+            label="Best Ranking"
+            value={player.statistics.careerHighRanking}
+            subtitle={player.statistics.careerHighRankingDate}
+          />
+          <StatCard
+            label="Career Titles"
+            value={player.statistics.careerTitles}
+          />
+        </View>
+        <View style={[styles.statsGrid, { marginTop: Spacing.md }]}>
+          <StatCard
+            label="Career Wins"
+            value={player.statistics.careerWins}
+          />
+          <StatCard
+            label="Career Losses"
+            value={player.statistics.careerLosses}
+          />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <ThemedText type="h4" style={styles.sectionTitle}>
+            Recent Matches
+          </ThemedText>
+          <View
+            style={[
+              styles.streakBadge,
+              {
+                backgroundColor:
+                  player.statistics.currentStreak.type === "W"
+                    ? theme.success
+                    : theme.secondary,
+              },
+            ]}
+          >
+            <ThemedText style={styles.streakText}>
+              {player.statistics.currentStreak.type}
+              {player.statistics.currentStreak.count}
+            </ThemedText>
+          </View>
+        </View>
+        {player.recentMatches.slice(0, 5).map((match) => (
+          <MatchCard
+            key={match.id}
+            match={match}
+            onPress={() => {}}
+            showLiveIndicator={false}
+          />
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    paddingTop: Spacing.lg,
+  },
+  header: {
+    flexDirection: "row",
+    padding: Spacing.xl,
+    marginHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    marginBottom: Spacing.xl,
+  },
+  rankBadge: {
+    width: 70,
+    height: 70,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.lg,
+  },
+  rankNumber: {
+    color: "#FFFFFF",
+    fontSize: 28,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  rankLabel: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  headerInfo: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  flagRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: Spacing.xs,
+    gap: Spacing.sm,
+  },
+  flagBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  flagText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  details: {
+    fontSize: 13,
+  },
+  points: {
+    fontSize: 14,
+    marginTop: Spacing.xs,
+  },
+  section: {
+    marginBottom: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  sectionTitle: {
+    marginBottom: Spacing.md,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  streakBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.xs,
+  },
+  streakText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+});

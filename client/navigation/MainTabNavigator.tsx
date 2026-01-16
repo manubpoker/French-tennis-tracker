@@ -2,24 +2,42 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet } from "react-native";
-import HomeStackNavigator from "@/navigation/HomeStackNavigator";
+import { Platform, StyleSheet, View } from "react-native";
+
+import PlayersStackNavigator from "@/navigation/PlayersStackNavigator";
+import LiveStackNavigator from "@/navigation/LiveStackNavigator";
+import ScheduleStackNavigator from "@/navigation/ScheduleStackNavigator";
 import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
+import { Colors } from "@/constants/theme";
 
 export type MainTabParamList = {
-  HomeTab: undefined;
+  PlayersTab: undefined;
+  LiveTab: undefined;
+  ScheduleTab: undefined;
   ProfileTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+
+function LiveIndicator() {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={[
+        styles.liveIndicator,
+        { backgroundColor: theme.live },
+      ]}
+    />
+  );
+}
 
 export default function MainTabNavigator() {
   const { theme, isDark } = useTheme();
 
   return (
     <Tab.Navigator
-      initialRouteName="HomeTab"
+      initialRouteName="PlayersTab"
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
@@ -44,12 +62,35 @@ export default function MainTabNavigator() {
       }}
     >
       <Tab.Screen
-        name="HomeTab"
-        component={HomeStackNavigator}
+        name="PlayersTab"
+        component={PlayersStackNavigator}
         options={{
-          title: "Home",
+          title: "Players",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="home" size={size} color={color} />
+            <Feather name="users" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="LiveTab"
+        component={LiveStackNavigator}
+        options={{
+          title: "Live",
+          tabBarIcon: ({ color, size }) => (
+            <View>
+              <Feather name="radio" size={size} color={color} />
+              <LiveIndicator />
+            </View>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="ScheduleTab"
+        component={ScheduleStackNavigator}
+        options={{
+          title: "Schedule",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="calendar" size={size} color={color} />
           ),
         }}
       />
@@ -66,3 +107,14 @@ export default function MainTabNavigator() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  liveIndicator: {
+    position: "absolute",
+    top: -2,
+    right: -2,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+});
