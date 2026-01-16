@@ -9,10 +9,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { ThemedText } from "@/components/ThemedText";
-import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { apiRequest } from "@/lib/query-client";
+import { useDataSync } from "@/hooks/useDataSync";
 
 interface SettingRowProps {
   icon: string;
@@ -63,11 +63,14 @@ export default function ProfileScreen() {
   const { theme, isDark } = useTheme();
   const queryClient = useQueryClient();
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  
+  const { isConnected, version, lastUpdated, refreshData } = useDataSync();
 
   const { data: status } = useQuery<{
-    isRefreshing: boolean;
-    lastRefresh: string | null;
-    cacheAge: number | null;
+    isSyncing: boolean;
+    version: number;
+    lastUpdated: string | null;
+    lastError: string | null;
   }>({
     queryKey: ["/api/status"],
     refetchInterval: 5000,
@@ -75,13 +78,10 @@ export default function ProfileScreen() {
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/refresh");
-      return response.json();
+      return await refreshData();
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      queryClient.invalidateQueries({ queryKey: ["/api/players"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/matches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/status"] });
     },
     onError: () => {
@@ -112,7 +112,7 @@ export default function ProfileScreen() {
     return date.toLocaleDateString();
   };
 
-  const isRefreshing = refreshMutation.isPending || status?.isRefreshing;
+  const isRefreshing = refreshMutation.isPending || status?.isSyncing;
 
   return (
     <KeyboardAwareScrollViewCompat
@@ -221,12 +221,18 @@ export default function ProfileScreen() {
         <SettingRow 
           icon="clock" 
           label="Last Updated" 
-          value={formatLastRefresh(status?.lastRefresh || null)} 
+          value={formatLastRefresh(status?.lastUpdated || null)} 
         />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <SettingRow icon="globe" label="Data Source" value="AI Web Search" />
+        <SettingRow 
+          icon="wifi" 
+          label="Real-time Sync" 
+          value={isConnected ? "Connected" : "Disconnected"} 
+        />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <SettingRow icon="database" label="Provider" value="OpenAI GPT-5" />
+        <SettingRow icon="database" label="Data Version" value={`v${status?.version || 0}`} />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <SettingRow icon="globe" label="Data Source" value="PostgreSQL + AI" />
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
