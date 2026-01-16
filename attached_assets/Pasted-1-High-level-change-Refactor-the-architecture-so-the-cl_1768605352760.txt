@@ -1,0 +1,94 @@
+1) High-level change
+
+Refactor the architecture so the client app never calls external third-party APIs directly.
+All third-party API calls must be done server-side and persisted into our own database. The client only reads from our backend.
+
+Primary goal: faster client performance and better perceived latency by serving cached/normalized data from our DB.
+
+2) Data refresh model (near-real-time)
+
+Implement an automated backend job that:
+
+Runs every 15 minutes (scheduled task / cron / queue scheduler).
+
+Fetches the relevant “live” data from the external API(s).
+
+Repopulates (or upserts) the database with fresh data.
+
+After DB refresh completes, notifies clients that new data is available so they can refresh.
+
+Client-side refresh behavior:
+
+The app must refresh on startup (pull latest from our backend).
+
+The app should also refresh when it receives the backend “data updated” signal (push → client triggers pull).
+
+Notes:
+
+Prefer an approach with clear idempotency guarantees (e.g., upserts with timestamps / versioning).
+
+Avoid partial updates being visible to clients (transactional update or “publish” step).
+
+3) Player images (one-time ingestion, no periodic refresh)
+
+Implement a backend pipeline to handle player images:
+
+Download each player image once (source: player profile endpoint or a reliable canonical URL list).
+
+Normalize them:
+
+Resize to consistent formats/sizes required by the client (define a small set, e.g., thumbnail + medium).
+
+Store optimized versions (e.g., WebP/PNG/JPEG as appropriate).
+
+Store images in object storage (or equivalent) and serve via CDN if available.
+
+Persist image metadata/URLs in the DB so the client can load them efficiently.
+
+No recurring refresh required for images unless manually triggered.
+
+4) Historical stats (one-time deep pull + controlled updates)
+
+Historical stats should be handled differently from live data:
+
+For each player, do a one-time deep/structured ingestion that pulls full historical stats and stores them in the DB.
+
+This historical ingestion should run in the backend only.
+
+Historical stats should not be refreshed on a schedule.
+
+Historical stats should be updated programmatically only when needed, for example:
+
+A player wins a match
+
+A tournament result is finalized
+
+A known event implies historical aggregates changed
+
+Critical constraint:
+
+The “deep research / structured output” historical ingestion should happen only once in total, unless:
+
+data is missing/corrupt, or
+
+I explicitly request a refresh, or
+
+the system detects a specific update trigger.
+
+Implementation notes:
+
+Use a clear “ingested_at / last_updated_at / version” scheme per player to prevent accidental re-ingestion.
+
+Make historical ingestion an explicit job with a lock/idempotency key.
+
+5) Deliverables expected
+
+Updated architecture design (backend, DB schema or key entities, client sync mechanism).
+
+Proposed scheduling mechanism for 15-min refresh and safe publish semantics.
+
+Asset pipeline design for player images (download, resize, store, serve).
+
+Historical ingestion design (one-time deep pull, triggers for update, safeguards).
+
+Any recommended technologies/services consistent with the existing stack (if known), otherwise propose sensible defaults.

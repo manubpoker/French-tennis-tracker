@@ -1,32 +1,63 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
+import { WebSocketServer, WebSocket } from "ws";
 import {
-  getPlayers,
+  getAllPlayers,
   getPlayerById,
   getLiveMatches,
   getUpcomingMatches,
   getMatchById,
-  refreshData,
-  getLastRefreshTime,
-  isDataRefreshing,
-} from "./tennis-data";
+  getDataVersion,
+  hasPlayerData,
+} from "./data-service";
+import { runSync, getSyncStatus, isSyncInProgress, startBackgroundSync } from "./sync-service";
+
+const clients = new Set<WebSocket>();
+
+function broadcastDataUpdate(version: number) {
+  const message = JSON.stringify({ type: "data_updated", version, timestamp: Date.now() });
+  clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(message);
+    }
+  });
+  console.log(`[WS] Broadcasted data_updated to ${clients.size} clients`);
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/players", async (req, res) => {
     try {
-      const players = await getPlayers();
-      res.json(players);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to fetch players";
-      if (errorMessage.includes("currently being fetched")) {
+      if (isSyncInProgress()) {
+        const hasData = await hasPlayerData();
+        if (!hasData) {
+          res.status(202).json({ 
+            status: "loading",
+            message: "Data is being fetched. This may take a few minutes.",
+          });
+          return;
+        }
+      }
+      
+      const players = await getAllPlayers();
+      if (players.length === 0 && !isSyncInProgress()) {
+        runSync(true).then(() => {
+          const status = getSyncStatus();
+          broadcastDataUpdate(status.version);
+        }).catch(console.error);
+        
         res.status(202).json({ 
           status: "loading",
-          message: "Data is being fetched via AI web search. This may take 2-3 minutes.",
+          message: "Initiating data fetch. This may take a few minutes.",
         });
-      } else {
-        console.error("Error fetching players:", error);
-        res.status(500).json({ error: errorMessage });
+        return;
       }
+      
+      res.json(players);
+    } catch (error) {
+      console.error("Error fetching players:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch players" 
+      });
     }
   });
 
@@ -86,14 +117,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/refresh", async (req, res) => {
     try {
-      if (isDataRefreshing()) {
+      if (isSyncInProgress()) {
         return res.status(429).json({ 
-          error: "A refresh is already in progress. Please wait.",
-          isRefreshing: true 
+          error: "A sync is already in progress. Please wait.",
+          isSyncing: true 
         });
       }
       
-      const result = await refreshData();
+      const result = await runSync(true);
+      broadcastDataUpdate(getSyncStatus().version);
       res.json(result);
     } catch (error) {
       console.error("Error refreshing data:", error);
@@ -105,15 +137,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/api/status", async (req, res) => {
-    const lastRefresh = getLastRefreshTime();
+    const syncStatus = getSyncStatus();
+    const dataVersion = await getDataVersion();
+    
     res.json({
-      isRefreshing: isDataRefreshing(),
-      lastRefresh: lastRefresh ? new Date(lastRefresh).toISOString() : null,
-      cacheAge: lastRefresh ? Date.now() - lastRefresh : null,
+      isSyncing: syncStatus.isSyncing,
+      version: dataVersion.version,
+      lastUpdated: dataVersion.lastUpdated?.toISOString() || null,
+      lastError: syncStatus.lastError,
+    });
+  });
+
+  app.get("/api/version", async (req, res) => {
+    const dataVersion = await getDataVersion();
+    res.json({
+      version: dataVersion.version,
+      lastUpdated: dataVersion.lastUpdated?.toISOString() || null,
     });
   });
 
   const httpServer = createServer(app);
+  
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+  
+  wss.on("connection", (ws) => {
+    clients.add(ws);
+    console.log(`[WS] Client connected. Total: ${clients.size}`);
+    
+    getDataVersion().then(v => {
+      ws.send(JSON.stringify({ type: "connected", version: v.version }));
+    });
+    
+    ws.on("close", () => {
+      clients.delete(ws);
+      console.log(`[WS] Client disconnected. Total: ${clients.size}`);
+    });
+    
+    ws.on("error", (error) => {
+      console.error("[WS] Error:", error);
+      clients.delete(ws);
+    });
+  });
+  
+  startBackgroundSync().catch(console.error);
 
   return httpServer;
 }
+
+export { broadcastDataUpdate };
