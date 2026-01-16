@@ -36,6 +36,8 @@ export const players = pgTable("players", {
   turnedPro: integer("turned_pro"),
   plays: text("plays"),
   imageUrl: text("image_url"),
+  twitterHandle: text("twitter_handle"),
+  instagramHandle: text("instagram_handle"),
   localImagePath: text("local_image_path"),
   thumbnailPath: text("thumbnail_path"),
   imageIngestedAt: timestamp("image_ingested_at"),

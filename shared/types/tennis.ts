@@ -15,6 +15,8 @@ export interface Player {
   turnedPro: number;
   plays: string;
   imageUrl?: string;
+  twitterHandle?: string;
+  instagramHandle?: string;
   statistics: PlayerStatistics;
   recentMatches: Match[];
 }

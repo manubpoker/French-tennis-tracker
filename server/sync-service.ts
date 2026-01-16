@@ -33,17 +33,19 @@ function getFrenchPlayersPrompt(): string {
 
 IMPORTANT: Include their complete 2025 season statistics (wins, losses, titles won in 2025).
 
+For social media, find each player's official X (Twitter) handle and Instagram handle if they have one.
+
 For imageUrl, search Wikipedia for each player and get the main profile image URL (commons.wikimedia.org or upload.wikimedia.org format). If no Wikipedia image exists, use an empty string.
 
 Return a JSON object:
-{"players":[{"id":"firstname-lastname","name":"Full Name","firstName":"First","lastName":"Last","ranking":15,"previousRanking":16,"points":3200,"country":"France","countryCode":"FRA","birthDate":"1996-05-07","age":28,"height":"185cm","weight":"77kg","turnedPro":2015,"plays":"Right-handed","imageUrl":"https://upload.wikimedia.org/wikipedia/commons/...","statistics":{"ytdWins":25,"ytdLosses":12,"careerWins":250,"careerLosses":150,"ytdTitles":1,"careerTitles":5,"careerHighRanking":10,"careerHighRankingDate":"2023","currentStreak":{"type":"W","count":2}},"recentMatches":[]}]}`;
+{"players":[{"id":"firstname-lastname","name":"Full Name","firstName":"First","lastName":"Last","ranking":15,"previousRanking":16,"points":3200,"country":"France","countryCode":"FRA","birthDate":"1996-05-07","age":28,"height":"185cm","weight":"77kg","turnedPro":2015,"plays":"Right-handed","imageUrl":"https://upload.wikimedia.org/wikipedia/commons/...","twitterHandle":"playername","instagramHandle":"playername","statistics":{"ytdWins":25,"ytdLosses":12,"careerWins":250,"careerLosses":150,"ytdTitles":1,"careerTitles":5,"careerHighRanking":10,"careerHighRankingDate":"2023","currentStreak":{"type":"W","count":2}},"recentMatches":[]}]}`;
 }
 
 function getMatchesPrompt(): string {
   const currentDate = getCurrentDate();
   return `Today is ${currentDate}. Search for upcoming and recent tennis matches involving top French ATP players.
 
-For each match, also find 2-3 relevant news articles or social media posts about the match from reputable sports sources (ESPN, ATP Tour, Tennis.com, L'Equipe, Eurosport, etc).
+For each match, find 2-3 relevant NEWS ARTICLES ONLY from reputable sports publications (ESPN, ATP Tour official site, Tennis.com, L'Equipe, Eurosport, Tennis World USA, Tennis Magazine). DO NOT include social media posts, tweets, or Instagram posts - only professional sports journalism articles.
 
 Return a JSON object:
 {"live":[],"upcoming":[{"id":"m1","tournamentName":"Tournament","tournamentId":"t1","round":"R32","surface":"Hard","date":"2026-01-20T10:00:00Z","status":"scheduled","player1":{"id":"p1","name":"Player 1","ranking":10,"countryCode":"FRA","isFrench":true},"player2":{"id":"p2","name":"Player 2","ranking":20,"countryCode":"ESP","isFrench":false},"articles":[{"title":"Article headline","source":"ESPN","url":"https://...","publishedAt":"2026-01-15T10:00:00Z","snippet":"Brief summary..."}]}],"completed":[]}`;

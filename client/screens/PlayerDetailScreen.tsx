@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, View, StyleSheet } from "react-native";
+import { ScrollView, View, StyleSheet, Pressable, Linking } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute, RouteProp, useNavigation } from "@react-navigation/native";
@@ -110,6 +110,32 @@ export default function PlayerDetailScreen() {
           <ThemedText style={[styles.points, { color: theme.textSecondary }]}>
             {player.points.toLocaleString()} ranking points
           </ThemedText>
+          {(player.twitterHandle || player.instagramHandle) ? (
+            <View style={styles.socialLinks}>
+              {player.twitterHandle ? (
+                <Pressable
+                  style={[styles.socialButton, { backgroundColor: theme.backgroundElevated }]}
+                  onPress={() => Linking.openURL(`https://x.com/${player.twitterHandle}`)}
+                >
+                  <Feather name="twitter" size={16} color={theme.textDefault} />
+                  <ThemedText style={[styles.socialText, { color: theme.textDefault }]}>
+                    @{player.twitterHandle}
+                  </ThemedText>
+                </Pressable>
+              ) : null}
+              {player.instagramHandle ? (
+                <Pressable
+                  style={[styles.socialButton, { backgroundColor: theme.backgroundElevated }]}
+                  onPress={() => Linking.openURL(`https://instagram.com/${player.instagramHandle}`)}
+                >
+                  <Feather name="instagram" size={16} color={theme.textDefault} />
+                  <ThemedText style={[styles.socialText, { color: theme.textDefault }]}>
+                    @{player.instagramHandle}
+                  </ThemedText>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -287,6 +313,24 @@ const styles = StyleSheet.create({
   points: {
     fontSize: 14,
     marginTop: Spacing.xs,
+  },
+  socialLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  socialButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.sm,
+  },
+  socialText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   section: {
     marginBottom: Spacing.xl,

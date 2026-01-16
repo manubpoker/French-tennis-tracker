@@ -55,6 +55,8 @@ export async function upsertPlayer(player: ClientPlayer) {
       turnedPro: player.turnedPro,
       plays: player.plays,
       imageUrl: player.imageUrl || null,
+      twitterHandle: player.twitterHandle || null,
+      instagramHandle: player.instagramHandle || null,
       updatedAt: now,
     })
     .onConflictDoUpdate({
@@ -73,6 +75,8 @@ export async function upsertPlayer(player: ClientPlayer) {
         turnedPro: player.turnedPro,
         plays: player.plays,
         imageUrl: player.imageUrl || null,
+        twitterHandle: player.twitterHandle || null,
+        instagramHandle: player.instagramHandle || null,
         updatedAt: now,
       },
     });
@@ -194,6 +198,8 @@ export async function getAllPlayers(): Promise<ClientPlayer[]> {
       turnedPro: p.turnedPro || 0,
       plays: p.plays || "",
       imageUrl: p.localImagePath || p.imageUrl || undefined,
+      twitterHandle: p.twitterHandle || undefined,
+      instagramHandle: p.instagramHandle || undefined,
       statistics: stats ? {
         ytdWins: stats.ytdWins,
         ytdLosses: stats.ytdLosses,
