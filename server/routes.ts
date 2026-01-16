@@ -7,6 +7,8 @@ import {
   getUpcomingMatches,
   getMatchById,
   refreshData,
+  getLastRefreshTime,
+  isDataRefreshing,
 } from "./tennis-data";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -15,8 +17,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const players = await getPlayers();
       res.json(players);
     } catch (error) {
-      console.error("Error fetching players:", error);
-      res.status(500).json({ error: "Failed to fetch players" });
+      const errorMessage = error instanceof Error ? error.message : "Failed to fetch players";
+      if (errorMessage.includes("currently being fetched")) {
+        res.status(202).json({ 
+          status: "loading",
+          message: "Data is being fetched via AI web search. This may take 2-3 minutes.",
+        });
+      } else {
+        console.error("Error fetching players:", error);
+        res.status(500).json({ error: errorMessage });
+      }
     }
   });
 
@@ -29,7 +39,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(player);
     } catch (error) {
       console.error("Error fetching player:", error);
-      res.status(500).json({ error: "Failed to fetch player" });
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch player" 
+      });
     }
   });
 
@@ -39,7 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(matches);
     } catch (error) {
       console.error("Error fetching live matches:", error);
-      res.status(500).json({ error: "Failed to fetch live matches" });
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch live matches" 
+      });
     }
   });
 
@@ -49,7 +63,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(matches);
     } catch (error) {
       console.error("Error fetching upcoming matches:", error);
-      res.status(500).json({ error: "Failed to fetch upcoming matches" });
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch upcoming matches" 
+      });
     }
   });
 
@@ -62,18 +78,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(match);
     } catch (error) {
       console.error("Error fetching match:", error);
-      res.status(500).json({ error: "Failed to fetch match" });
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to fetch match" 
+      });
     }
   });
 
   app.post("/api/refresh", async (req, res) => {
     try {
-      await refreshData();
-      res.json({ success: true, message: "Data refreshed successfully" });
+      if (isDataRefreshing()) {
+        return res.status(429).json({ 
+          error: "A refresh is already in progress. Please wait.",
+          isRefreshing: true 
+        });
+      }
+      
+      const result = await refreshData();
+      res.json(result);
     } catch (error) {
       console.error("Error refreshing data:", error);
-      res.status(500).json({ error: "Failed to refresh data" });
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to refresh data",
+        success: false 
+      });
     }
+  });
+
+  app.get("/api/status", async (req, res) => {
+    const lastRefresh = getLastRefreshTime();
+    res.json({
+      isRefreshing: isDataRefreshing(),
+      lastRefresh: lastRefresh ? new Date(lastRefresh).toISOString() : null,
+      cacheAge: lastRefresh ? Date.now() - lastRefresh : null,
+    });
   });
 
   const httpServer = createServer(app);

@@ -4,8 +4,14 @@
 An iOS app that tracks the performance, statistics, past results, live and future matches of active French tennis players in the ATP top 200. The app uses AI (ChatGPT) to collect and parse tennis data which is stored and served by the backend.
 
 ## Current State
-- **Status**: MVP Complete
-- **Last Updated**: January 2025
+- **Status**: MVP Complete with Real Data
+- **Last Updated**: January 2026
+
+## Data Source
+- **API**: OpenAI GPT-5 Responses API with web_search tool
+- **Provider**: Replit AI Integrations (no API key required)
+- **Refresh**: Deep research takes 2-3 minutes due to web search
+- **Cache**: 10-minute cache duration
 
 ## Architecture
 

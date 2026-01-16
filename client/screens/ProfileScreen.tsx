@@ -1,16 +1,18 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Switch, Pressable } from "react-native";
+import { View, StyleSheet, Switch, Pressable, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
+import { apiRequest } from "@/lib/query-client";
 
 interface SettingRowProps {
   icon: string;
@@ -59,7 +61,33 @@ export default function ProfileScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const queryClient = useQueryClient();
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
+  const { data: status } = useQuery<{
+    isRefreshing: boolean;
+    lastRefresh: string | null;
+    cacheAge: number | null;
+  }>({
+    queryKey: ["/api/status"],
+    refetchInterval: 5000,
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/refresh");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      queryClient.invalidateQueries({ queryKey: ["/api/players"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/matches"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/status"] });
+    },
+    onError: () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    },
+  });
 
   const handleNotificationToggle = async (value: boolean) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -67,8 +95,24 @@ export default function ProfileScreen() {
   };
 
   const handleRefreshData = async () => {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    refreshMutation.mutate();
   };
+
+  const formatLastRefresh = (dateString: string | null) => {
+    if (!dateString) return "Never";
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMinutes = Math.floor((now.getTime() - date.getTime()) / 60000);
+    
+    if (diffMinutes < 1) return "Just now";
+    if (diffMinutes < 60) return `${diffMinutes}m ago`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return date.toLocaleDateString();
+  };
+
+  const isRefreshing = refreshMutation.isPending || status?.isRefreshing;
 
   return (
     <KeyboardAwareScrollViewCompat
@@ -92,6 +136,58 @@ export default function ProfileScreen() {
             </ThemedText>
           </View>
         </View>
+      </View>
+
+      <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+        DATA REFRESH
+      </ThemedText>
+      <View style={[styles.section, { backgroundColor: theme.backgroundDefault }]}>
+        <View style={styles.refreshInfo}>
+          <ThemedText style={[styles.refreshDescription, { color: theme.textSecondary }]}>
+            Fetches real-time ATP rankings and match data using AI-powered web search. This may take 30-60 seconds.
+          </ThemedText>
+        </View>
+        <View style={styles.refreshButtonContainer}>
+          <Pressable
+            onPress={handleRefreshData}
+            disabled={isRefreshing}
+            style={({ pressed }) => [
+              styles.refreshButton,
+              {
+                backgroundColor: isRefreshing ? theme.backgroundSecondary : theme.primary,
+                opacity: pressed && !isRefreshing ? 0.9 : 1,
+                transform: [{ scale: pressed && !isRefreshing ? 0.98 : 1 }],
+              },
+            ]}
+          >
+            {isRefreshing ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <Feather name="refresh-cw" size={20} color="#FFFFFF" />
+            )}
+            <ThemedText style={styles.refreshButtonText}>
+              {isRefreshing ? "Researching..." : "Deep Research Refresh"}
+            </ThemedText>
+          </Pressable>
+        </View>
+        {refreshMutation.isError ? (
+          <View style={[styles.errorBanner, { backgroundColor: theme.secondary }]}>
+            <Feather name="alert-circle" size={16} color="#FFFFFF" />
+            <ThemedText style={styles.errorText}>
+              {refreshMutation.error instanceof Error 
+                ? refreshMutation.error.message 
+                : "Failed to refresh data"}
+            </ThemedText>
+          </View>
+        ) : null}
+        {refreshMutation.isSuccess ? (
+          <View style={[styles.successBanner, { backgroundColor: theme.success }]}>
+            <Feather name="check-circle" size={16} color="#FFFFFF" />
+            <ThemedText style={styles.successText}>
+              Data refreshed successfully
+            </ThemedText>
+          </View>
+        ) : null}
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
@@ -119,18 +215,18 @@ export default function ProfileScreen() {
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-        DATA
+        DATA STATUS
       </ThemedText>
       <View style={[styles.section, { backgroundColor: theme.backgroundDefault }]}>
-        <SettingRow icon="refresh-cw" label="Last Updated" value="Just now" />
+        <SettingRow 
+          icon="clock" 
+          label="Last Updated" 
+          value={formatLastRefresh(status?.lastRefresh || null)} 
+        />
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <SettingRow icon="database" label="Data Source" value="ChatGPT Deep Research" />
-      </View>
-
-      <View style={styles.buttonContainer}>
-        <Button onPress={handleRefreshData}>
-          Refresh Tennis Data
-        </Button>
+        <SettingRow icon="globe" label="Data Source" value="AI Web Search" />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <SettingRow icon="database" label="Provider" value="OpenAI GPT-5" />
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
@@ -149,7 +245,7 @@ export default function ProfileScreen() {
           French Tennis Tracker
         </ThemedText>
         <ThemedText style={[styles.footerText, { color: theme.textTertiary }]}>
-          Powered by AI-driven research
+          Real-time data via AI-powered web research
         </ThemedText>
       </View>
     </KeyboardAwareScrollViewCompat>
@@ -192,6 +288,57 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 4,
   },
+  refreshInfo: {
+    padding: Spacing.lg,
+    paddingBottom: 0,
+  },
+  refreshDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  refreshButtonContainer: {
+    padding: Spacing.lg,
+  },
+  refreshButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.lg,
+    borderRadius: BorderRadius.md,
+  },
+  refreshButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.lg,
+    borderRadius: BorderRadius.sm,
+  },
+  errorText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    flex: 1,
+  },
+  successBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.lg,
+    borderRadius: BorderRadius.sm,
+  },
+  successText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+  },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -226,9 +373,6 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     marginLeft: 60,
-  },
-  buttonContainer: {
-    marginBottom: Spacing.xl,
   },
   footer: {
     alignItems: "center",
