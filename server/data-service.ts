@@ -140,6 +140,7 @@ export async function upsertMatch(match: ClientMatch) {
       player2IsFrench: match.player2.isFrench,
       score: match.score || null,
       liveStats: match.liveStats || null,
+      articles: match.articles || null,
       updatedAt: now,
     })
     .onConflictDoUpdate({
@@ -153,6 +154,7 @@ export async function upsertMatch(match: ClientMatch) {
         player2IsWinner: match.player2.isWinner,
         score: match.score || null,
         liveStats: match.liveStats || null,
+        articles: match.articles || null,
         updatedAt: now,
       },
     });
@@ -290,6 +292,7 @@ function dbMatchToClientMatch(m: typeof matches.$inferSelect): ClientMatch {
     },
     score: m.score as ClientMatch["score"],
     liveStats: m.liveStats as ClientMatch["liveStats"],
+    articles: m.articles as ClientMatch["articles"],
   };
 }
 

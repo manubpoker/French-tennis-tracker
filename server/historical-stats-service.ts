@@ -17,6 +17,15 @@ const CURRENT_STATS_VERSION = 1;
 
 let isIngesting = false;
 
+function getCurrentDate(): string {
+  return new Date().toLocaleDateString('en-US', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+}
+
 function extractOutputText(response: any): string | null {
   if (!response?.output) return null;
   for (const item of response.output) {
@@ -45,6 +54,9 @@ function extractJSON(text: string): any {
 }
 
 async function fetchDeepHistoricalStats(playerName: string): Promise<{
+  ytdWins: number;
+  ytdLosses: number;
+  ytdTitles: number;
   careerWins: number;
   careerLosses: number;
   careerTitles: number;
@@ -59,9 +71,12 @@ async function fetchDeepHistoricalStats(playerName: string): Promise<{
     grass: { wins: number; losses: number };
   };
 } | null> {
-  const prompt = `Search for complete career statistics for ${playerName}, the French tennis player.
+  const currentDate = getCurrentDate();
+  const prompt = `Today is ${currentDate}. Search for complete career statistics for ${playerName}, the French tennis player.
 
 Find:
+- 2025 season wins and losses (YTD stats for 2025)
+- 2025 season titles count
 - Total career wins and losses
 - Career titles count
 - Grand Slam titles (if any)
@@ -72,6 +87,9 @@ Find:
 
 Return JSON:
 {
+  "ytdWins": 15,
+  "ytdLosses": 8,
+  "ytdTitles": 1,
   "careerWins": 250,
   "careerLosses": 150,
   "careerTitles": 5,
@@ -134,6 +152,9 @@ export async function ingestHistoricalStats(): Promise<{ processed: number; succ
       if (stats) {
         await db.update(playerStatistics)
           .set({
+            ytdWins: stats.ytdWins || 0,
+            ytdLosses: stats.ytdLosses || 0,
+            ytdTitles: stats.ytdTitles || 0,
             careerWins: stats.careerWins,
             careerLosses: stats.careerLosses,
             careerTitles: stats.careerTitles,
@@ -180,6 +201,9 @@ export async function triggerHistoricalStatsUpdate(playerId: string): Promise<bo
   if (stats) {
     await db.update(playerStatistics)
       .set({
+        ytdWins: stats.ytdWins || 0,
+        ytdLosses: stats.ytdLosses || 0,
+        ytdTitles: stats.ytdTitles || 0,
         careerWins: stats.careerWins,
         careerLosses: stats.careerLosses,
         careerTitles: stats.careerTitles,

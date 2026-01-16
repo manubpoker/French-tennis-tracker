@@ -34,6 +34,14 @@ export interface PlayerStatistics {
   };
 }
 
+export interface Article {
+  title: string;
+  source: string;
+  url: string;
+  publishedAt: string;
+  snippet: string;
+}
+
 export interface Match {
   id: string;
   tournamentName: string;
@@ -46,6 +54,7 @@ export interface Match {
   player2: MatchPlayer;
   score?: MatchScore;
   liveStats?: LiveStats;
+  articles?: Article[];
 }
 
 export interface MatchPlayer {

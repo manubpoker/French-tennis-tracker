@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from "react";
-import { FlatList, View, StyleSheet, RefreshControl, Pressable } from "react-native";
+import { FlatList, View, StyleSheet, RefreshControl, Pressable, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
+import { Feather } from "@expo/vector-icons";
 
 import { MatchCard } from "@/components/MatchCard";
 import { LoadingState } from "@/components/LoadingState";
@@ -14,11 +15,101 @@ import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { ScheduleStackParamList } from "@/navigation/ScheduleStackNavigator";
-import { Match } from "@shared/types/tennis";
+import { Match, Article } from "@shared/types/tennis";
 
 type NavigationProp = NativeStackNavigationProp<ScheduleStackParamList>;
 
 type FilterOption = "today" | "week" | "month";
+
+function ArticleItem({ article }: { article: Article }) {
+  const { theme } = useTheme();
+
+  const handlePress = () => {
+    if (article.url) {
+      Linking.openURL(article.url);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      style={[styles.articleItem, { backgroundColor: theme.backgroundElevated }]}
+    >
+      <View style={styles.articleContent}>
+        <View style={styles.articleHeader}>
+          <ThemedText style={[styles.articleSource, { color: theme.primary }]}>
+            {article.source}
+          </ThemedText>
+          <ThemedText style={[styles.articleDate, { color: theme.textTertiary }]}>
+            {formatDate(article.publishedAt)}
+          </ThemedText>
+        </View>
+        <ThemedText style={styles.articleTitle} numberOfLines={2}>
+          {article.title}
+        </ThemedText>
+        {article.snippet ? (
+          <ThemedText 
+            style={[styles.articleSnippet, { color: theme.textSecondary }]} 
+            numberOfLines={2}
+          >
+            {article.snippet}
+          </ThemedText>
+        ) : null}
+      </View>
+      <Feather name="external-link" size={16} color={theme.textTertiary} />
+    </Pressable>
+  );
+}
+
+function MatchWithArticles({ 
+  match, 
+  onMatchPress 
+}: { 
+  match: Match; 
+  onMatchPress: (id: string) => void;
+}) {
+  const { theme } = useTheme();
+  const [showArticles, setShowArticles] = useState(false);
+  const hasArticles = match.articles && match.articles.length > 0;
+
+  return (
+    <View style={styles.matchWithArticles}>
+      <MatchCard match={match} onPress={() => onMatchPress(match.id)} />
+      {hasArticles ? (
+        <View style={styles.articlesSection}>
+          <Pressable
+            onPress={() => setShowArticles(!showArticles)}
+            style={[styles.articlesToggle, { backgroundColor: theme.backgroundDefault }]}
+          >
+            <View style={styles.articlesToggleLeft}>
+              <Feather name="file-text" size={14} color={theme.textSecondary} />
+              <ThemedText style={[styles.articlesToggleText, { color: theme.textSecondary }]}>
+                {match.articles!.length} article{match.articles!.length > 1 ? 's' : ''}
+              </ThemedText>
+            </View>
+            <Feather 
+              name={showArticles ? "chevron-up" : "chevron-down"} 
+              size={16} 
+              color={theme.textTertiary} 
+            />
+          </Pressable>
+          {showArticles ? (
+            <View style={styles.articlesList}>
+              {match.articles!.map((article, index) => (
+                <ArticleItem key={`${match.id}-article-${index}`} article={article} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export default function ScheduleScreen() {
   const insets = useSafeAreaInsets();
@@ -150,10 +241,10 @@ export default function ScheduleScreen() {
             {item[0]}
           </ThemedText>
           {item[1].map((match) => (
-            <MatchCard
+            <MatchWithArticles
               key={match.id}
               match={match}
-              onPress={() => handleMatchPress(match.id)}
+              onMatchPress={handleMatchPress}
             />
           ))}
         </View>
@@ -204,5 +295,70 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: Spacing.md,
+  },
+  matchWithArticles: {
+    marginBottom: Spacing.sm,
+  },
+  articlesSection: {
+    marginTop: -Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  articlesToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.sm,
+    marginHorizontal: Spacing.xs,
+  },
+  articlesToggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  articlesToggleText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  articlesList: {
+    marginTop: Spacing.sm,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
+  },
+  articleItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    gap: Spacing.md,
+  },
+  articleContent: {
+    flex: 1,
+  },
+  articleHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: 4,
+  },
+  articleSource: {
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  articleDate: {
+    fontSize: 11,
+  },
+  articleTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  articleSnippet: {
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

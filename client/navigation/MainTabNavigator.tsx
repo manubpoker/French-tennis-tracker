@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 
 import PlayersStackNavigator from "@/navigation/PlayersStackNavigator";
 import LiveStackNavigator from "@/navigation/LiveStackNavigator";
@@ -10,6 +11,7 @@ import ScheduleStackNavigator from "@/navigation/ScheduleStackNavigator";
 import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 import { Colors } from "@/constants/theme";
+import type { Match } from "@shared/types/tennis";
 
 export type MainTabParamList = {
   PlayersTab: undefined;
@@ -22,6 +24,16 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 function LiveIndicator() {
   const { theme } = useTheme();
+  const { data: liveMatches } = useQuery<Match[]>({
+    queryKey: ["/api/matches/live"],
+  });
+
+  const hasLiveMatches = liveMatches && liveMatches.length > 0;
+
+  if (!hasLiveMatches) {
+    return null;
+  }
+
   return (
     <View
       style={[
@@ -37,7 +49,7 @@ export default function MainTabNavigator() {
 
   return (
     <Tab.Navigator
-      initialRouteName="PlayersTab"
+      initialRouteName="ScheduleTab"
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,

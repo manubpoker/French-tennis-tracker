@@ -93,6 +93,7 @@ export const matches = pgTable("matches", {
   player2IsFrench: boolean("player2_is_french").notNull().default(false),
   score: jsonb("score"),
   liveStats: jsonb("live_stats"),
+  articles: jsonb("articles"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
