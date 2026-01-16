@@ -45,12 +45,20 @@ export default function PlayerDetailScreen() {
       ? theme.rankSilver
       : theme.rankBronze;
 
-  const winRate = player.statistics.ytdWins + player.statistics.ytdLosses > 0
-    ? Math.round(
-        (player.statistics.ytdWins /
-          (player.statistics.ytdWins + player.statistics.ytdLosses)) *
-          100
-      )
+  const stats = player.statistics || {
+    ytdWins: 0,
+    ytdLosses: 0,
+    ytdTitles: 0,
+    careerWins: 0,
+    careerLosses: 0,
+    careerTitles: 0,
+    careerHighRanking: player.ranking,
+    careerHighRankingDate: "",
+    currentStreak: { type: "W" as const, count: 0 },
+  };
+
+  const winRate = stats.ytdWins + stats.ytdLosses > 0
+    ? Math.round((stats.ytdWins / (stats.ytdWins + stats.ytdLosses)) * 100)
     : 0;
 
   return (
@@ -72,9 +80,15 @@ export default function PlayerDetailScreen() {
             <View style={[styles.flagBadge, { backgroundColor: theme.primary }]}>
               <ThemedText style={styles.flagText}>FRA</ThemedText>
             </View>
-            <ThemedText style={[styles.details, { color: theme.textSecondary }]}>
-              Age {player.age} | {player.height} | {player.plays}
-            </ThemedText>
+            {(player.age || player.height || player.plays) ? (
+              <ThemedText style={[styles.details, { color: theme.textSecondary }]}>
+                {[
+                  player.age ? `Age ${player.age}` : null,
+                  player.height,
+                  player.plays,
+                ].filter(Boolean).join(" | ")}
+              </ThemedText>
+            ) : null}
           </View>
           <ThemedText style={[styles.points, { color: theme.textSecondary }]}>
             {player.points.toLocaleString()} ranking points
@@ -89,12 +103,12 @@ export default function PlayerDetailScreen() {
         <View style={styles.statsGrid}>
           <StatCard
             label="Wins"
-            value={player.statistics.ytdWins}
+            value={stats.ytdWins}
             subtitle={`${winRate}% win rate`}
             highlight
           />
-          <StatCard label="Losses" value={player.statistics.ytdLosses} />
-          <StatCard label="Titles" value={player.statistics.ytdTitles} />
+          <StatCard label="Losses" value={stats.ytdLosses} />
+          <StatCard label="Titles" value={stats.ytdTitles} />
         </View>
       </View>
 
@@ -105,57 +119,59 @@ export default function PlayerDetailScreen() {
         <View style={styles.statsGrid}>
           <StatCard
             label="Best Ranking"
-            value={player.statistics.careerHighRanking}
-            subtitle={player.statistics.careerHighRankingDate}
+            value={stats.careerHighRanking}
+            subtitle={stats.careerHighRankingDate || "Current"}
           />
           <StatCard
             label="Career Titles"
-            value={player.statistics.careerTitles}
+            value={stats.careerTitles}
           />
         </View>
         <View style={[styles.statsGrid, { marginTop: Spacing.md }]}>
           <StatCard
             label="Career Wins"
-            value={player.statistics.careerWins}
+            value={stats.careerWins}
           />
           <StatCard
             label="Career Losses"
-            value={player.statistics.careerLosses}
+            value={stats.careerLosses}
           />
         </View>
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <ThemedText type="h4" style={styles.sectionTitle}>
-            Recent Matches
-          </ThemedText>
-          <View
-            style={[
-              styles.streakBadge,
-              {
-                backgroundColor:
-                  player.statistics.currentStreak.type === "W"
-                    ? theme.success
-                    : theme.secondary,
-              },
-            ]}
-          >
-            <ThemedText style={styles.streakText}>
-              {player.statistics.currentStreak.type}
-              {player.statistics.currentStreak.count}
+      {(player.recentMatches?.length ?? 0) > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ThemedText type="h4" style={styles.sectionTitle}>
+              Recent Matches
             </ThemedText>
+            <View
+              style={[
+                styles.streakBadge,
+                {
+                  backgroundColor:
+                    stats.currentStreak.type === "W"
+                      ? theme.success
+                      : theme.secondary,
+                },
+              ]}
+            >
+              <ThemedText style={styles.streakText}>
+                {stats.currentStreak.type}
+                {stats.currentStreak.count}
+              </ThemedText>
+            </View>
           </View>
+          {player.recentMatches.slice(0, 5).map((match) => (
+            <MatchCard
+              key={match.id}
+              match={match}
+              onPress={() => {}}
+              showLiveIndicator={false}
+            />
+          ))}
         </View>
-        {player.recentMatches.slice(0, 5).map((match) => (
-          <MatchCard
-            key={match.id}
-            match={match}
-            onPress={() => {}}
-            showLiveIndicator={false}
-          />
-        ))}
-      </View>
+      ) : null}
     </ScrollView>
   );
 }
