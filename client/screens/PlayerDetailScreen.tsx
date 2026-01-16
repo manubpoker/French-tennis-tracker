@@ -1,5 +1,6 @@
-import React from "react";
-import { ScrollView, View, StyleSheet, Pressable } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, View, StyleSheet } from "react-native";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute, RouteProp, useNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ export default function PlayerDetailScreen() {
   const route = useRoute<RouteType>();
   const navigation = useNavigation<NavigationProp>();
   const { playerId } = route.params;
+  const [imageError, setImageError] = useState(false);
 
   const { data: player, isLoading } = useQuery<Player>({
     queryKey: ["/api/players", playerId],
@@ -70,10 +72,25 @@ export default function PlayerDetailScreen() {
       ]}
     >
       <View style={[styles.header, { backgroundColor: theme.backgroundDefault }]}>
-        <View style={[styles.rankBadge, { backgroundColor: rankColor }]}>
-          <ThemedText style={styles.rankNumber}>{player.ranking}</ThemedText>
-          <ThemedText style={styles.rankLabel}>ATP</ThemedText>
-        </View>
+        {player.imageUrl && !imageError ? (
+          <View style={styles.imageContainer}>
+            <Image
+              source={{ uri: player.imageUrl }}
+              style={styles.playerImage}
+              contentFit="cover"
+              onError={() => setImageError(true)}
+            />
+            <View style={[styles.rankOverlay, { backgroundColor: rankColor }]}>
+              <ThemedText style={styles.rankOverlayNumber}>{player.ranking}</ThemedText>
+              <ThemedText style={styles.rankOverlayLabel}>ATP</ThemedText>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.rankBadge, { backgroundColor: rankColor }]}>
+            <ThemedText style={styles.rankNumber}>{player.ranking}</ThemedText>
+            <ThemedText style={styles.rankLabel}>ATP</ThemedText>
+          </View>
+        )}
         <View style={styles.headerInfo}>
           <ThemedText type="h2">{player.name}</ThemedText>
           <View style={styles.flagRow}>
@@ -190,9 +207,44 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     marginBottom: Spacing.xl,
   },
+  imageContainer: {
+    width: 80,
+    height: 80,
+    marginRight: Spacing.lg,
+    position: "relative",
+  },
+  playerImage: {
+    width: 80,
+    height: 80,
+    borderRadius: BorderRadius.md,
+  },
+  rankOverlay: {
+    position: "absolute",
+    bottom: -6,
+    right: -6,
+    minWidth: 32,
+    height: 32,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  rankOverlayNumber: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  rankOverlayLabel: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 8,
+    fontWeight: "600",
+  },
   rankBadge: {
-    width: 70,
-    height: 70,
+    width: 80,
+    height: 80,
     borderRadius: BorderRadius.md,
     alignItems: "center",
     justifyContent: "center",

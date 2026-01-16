@@ -1,5 +1,6 @@
-import React from "react";
-import { StyleSheet, View, Pressable, Image } from "react-native";
+import React, { useState } from "react";
+import { StyleSheet, View, Pressable } from "react-native";
+import { Image } from "expo-image";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -22,6 +23,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function PlayerCard({ player, onPress }: PlayerCardProps) {
   const { theme } = useTheme();
   const scale = useSharedValue(1);
+  const [imageError, setImageError] = useState(false);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -44,7 +46,8 @@ export function PlayerCard({ player, onPress }: PlayerCardProps) {
       : theme.rankBronze;
 
   const formIndicator = getFormIndicator(player.recentMatches, player.id);
-  const rankChange = player.previousRanking - player.ranking;
+  const rankChange = player.previousRanking ? player.previousRanking - player.ranking : 0;
+  const hasValidImage = player.imageUrl && !imageError;
 
   return (
     <AnimatedPressable
@@ -61,9 +64,23 @@ export function PlayerCard({ player, onPress }: PlayerCardProps) {
       ]}
     >
       <View style={styles.leftSection}>
-        <View style={[styles.rankBadge, { backgroundColor: rankColor }]}>
-          <ThemedText style={styles.rankText}>{player.ranking}</ThemedText>
-        </View>
+        {hasValidImage ? (
+          <View style={styles.imageContainer}>
+            <Image
+              source={{ uri: player.imageUrl }}
+              style={styles.playerImage}
+              contentFit="cover"
+              onError={() => setImageError(true)}
+            />
+            <View style={[styles.rankOverlay, { backgroundColor: rankColor }]}>
+              <ThemedText style={styles.rankOverlayText}>{player.ranking}</ThemedText>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.rankBadge, { backgroundColor: rankColor }]}>
+            <ThemedText style={styles.rankText}>{player.ranking}</ThemedText>
+          </View>
+        )}
         <View style={styles.playerInfo}>
           <View style={styles.nameRow}>
             <ThemedText type="h4" style={styles.name}>
@@ -133,9 +150,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
   },
+  imageContainer: {
+    width: 52,
+    height: 52,
+    marginRight: Spacing.md,
+    position: "relative",
+  },
+  playerImage: {
+    width: 52,
+    height: 52,
+    borderRadius: BorderRadius.full,
+  },
+  rankOverlay: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  rankOverlayText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "700",
+  },
   rankBadge: {
-    width: 44,
-    height: 44,
+    width: 52,
+    height: 52,
     borderRadius: BorderRadius.full,
     alignItems: "center",
     justifyContent: "center",
@@ -143,7 +188,7 @@ const styles = StyleSheet.create({
   },
   rankText: {
     color: "#FFFFFF",
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "700",
   },
   playerInfo: {
