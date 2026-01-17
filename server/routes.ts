@@ -12,6 +12,7 @@ import {
 } from "./data-service";
 import { runSync, getSyncStatus, isSyncInProgress, startBackgroundSync } from "./sync-service";
 import { ingestHistoricalStats, isHistoricalIngestionInProgress } from "./historical-stats-service";
+import { runImageIngestion } from "./image-service";
 
 const clients = new Set<WebSocket>();
 
@@ -152,18 +153,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("[API] Running historical stats ingestion...");
       const statsResult = await ingestHistoricalStats();
       
+      console.log("[API] Running image ingestion...");
+      const imageResult = await runImageIngestion();
+      
       broadcastDataUpdate(getSyncStatus().version);
       
       res.json({
         success: true,
         sync: syncResult,
         historicalStats: statsResult,
+        images: imageResult,
         message: `Deep refresh complete. Synced ${syncResult.playerCount} players, updated stats for ${statsResult.success} players.`
       });
     } catch (error) {
       console.error("Error in deep refresh:", error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Failed to complete deep refresh",
+        success: false 
+      });
+    }
+  });
+
+  app.post("/api/refresh/images", async (req, res) => {
+    try {
+      console.log("[API] Starting image ingestion...");
+      const result = await runImageIngestion();
+      
+      broadcastDataUpdate(getSyncStatus().version);
+      
+      res.json({
+        success: result.success,
+        message: result.message,
+      });
+    } catch (error) {
+      console.error("Error in image ingestion:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to ingest images",
         success: false 
       });
     }

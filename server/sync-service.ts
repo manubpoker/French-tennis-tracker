@@ -43,10 +43,10 @@ function getMatchesPrompt(): string {
   const currentDate = getCurrentDate();
   return `Today is ${currentDate}. Search for upcoming and recent tennis matches involving top French ATP players.
 
-For each match, find 2-3 relevant NEWS ARTICLES ONLY from reputable sports publications (ESPN, ATP Tour official site, Tennis.com, L'Equipe, Eurosport, Tennis World USA, Tennis Magazine). DO NOT include social media posts, tweets, or Instagram posts - only professional sports journalism articles.
+For each match, find 2-3 relevant NEWS HEADLINES and SNIPPETS from reputable sports publications (ESPN, ATP Tour, L'Equipe, Eurosport). Include only the headline, source name, and a brief snippet - DO NOT include URLs since they may not be accurate.
 
 Return a JSON object:
-{"live":[],"upcoming":[{"id":"m1","tournamentName":"Tournament","tournamentId":"t1","round":"R32","surface":"Hard","date":"2026-01-20T10:00:00Z","status":"scheduled","player1":{"id":"p1","name":"Player 1","ranking":10,"countryCode":"FRA","isFrench":true},"player2":{"id":"p2","name":"Player 2","ranking":20,"countryCode":"ESP","isFrench":false},"articles":[{"title":"Article headline","source":"ESPN","url":"https://...","publishedAt":"2026-01-15T10:00:00Z","snippet":"Brief summary..."}]}],"completed":[]}`;
+{"live":[],"upcoming":[{"id":"m1","tournamentName":"Tournament","tournamentId":"t1","round":"R32","surface":"Hard","date":"2026-01-20T10:00:00Z","status":"scheduled","player1":{"id":"p1","name":"Player 1","ranking":10,"countryCode":"FRA","isFrench":true},"player2":{"id":"p2","name":"Player 2","ranking":20,"countryCode":"ESP","isFrench":false},"articles":[{"title":"Article headline","source":"ESPN","url":"","publishedAt":"2026-01-15T10:00:00Z","snippet":"Brief summary of the article content..."}]}],"completed":[]}`;
 }
 
 function extractOutputText(response: any): string | null {
