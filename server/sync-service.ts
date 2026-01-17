@@ -68,14 +68,27 @@ function extractOutputText(response: any): string | null {
 function extractJSON(text: string): any {
   const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (jsonMatch) {
-    return JSON.parse(jsonMatch[1].trim());
+    try {
+      return JSON.parse(jsonMatch[1].trim());
+    } catch (e) {
+      console.log("[Sync] Failed to parse code block JSON, trying other methods");
+    }
   }
+  
   const jsonStart = text.indexOf("{");
   const jsonEnd = text.lastIndexOf("}");
   if (jsonStart !== -1 && jsonEnd !== -1) {
-    return JSON.parse(text.slice(jsonStart, jsonEnd + 1));
+    const jsonStr = text.slice(jsonStart, jsonEnd + 1);
+    try {
+      return JSON.parse(jsonStr);
+    } catch (e) {
+      console.log("[Sync] Failed to parse embedded JSON, length:", jsonStr.length);
+      console.log("[Sync] First 200 chars:", jsonStr.substring(0, 200));
+      throw new Error(`Could not parse JSON from AI response. Response preview: ${text.substring(0, 100)}`);
+    }
   }
-  return JSON.parse(text);
+  
+  throw new Error(`No JSON found in AI response. Response preview: ${text.substring(0, 100)}`);
 }
 
 async function fetchPlayersFromAI(): Promise<Player[]> {

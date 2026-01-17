@@ -11,6 +11,7 @@ import {
   hasPlayerData,
 } from "./data-service";
 import { runSync, getSyncStatus, isSyncInProgress, startBackgroundSync } from "./sync-service";
+import { ingestHistoricalStats, isHistoricalIngestionInProgress } from "./historical-stats-service";
 
 const clients = new Set<WebSocket>();
 
@@ -131,6 +132,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error refreshing data:", error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : "Failed to refresh data",
+        success: false 
+      });
+    }
+  });
+
+  app.post("/api/refresh/deep", async (req, res) => {
+    try {
+      if (isSyncInProgress() || isHistoricalIngestionInProgress()) {
+        return res.status(429).json({ 
+          error: "A sync is already in progress. Please wait.",
+          isSyncing: true 
+        });
+      }
+      
+      console.log("[API] Starting deep refresh...");
+      const syncResult = await runSync(true);
+      
+      console.log("[API] Running historical stats ingestion...");
+      const statsResult = await ingestHistoricalStats();
+      
+      broadcastDataUpdate(getSyncStatus().version);
+      
+      res.json({
+        success: true,
+        sync: syncResult,
+        historicalStats: statsResult,
+        message: `Deep refresh complete. Synced ${syncResult.playerCount} players, updated stats for ${statsResult.success} players.`
+      });
+    } catch (error) {
+      console.error("Error in deep refresh:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "Failed to complete deep refresh",
         success: false 
       });
     }
