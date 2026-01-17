@@ -5,7 +5,7 @@ An iOS app that tracks the performance, statistics, past results, live and futur
 
 ## Current State
 - **Status**: MVP Complete with Database-backed Architecture
-- **Last Updated**: January 16, 2026
+- **Last Updated**: January 17, 2026
 
 ## Architecture
 
@@ -100,3 +100,8 @@ An iOS app that tracks the performance, statistics, past results, live and futur
 - Created `/api/refresh/deep` endpoint for comprehensive data refresh including historical stats
 - Fixed historical stats ingestion to properly populate player statistics
 - Improved JSON parsing with better error handling for AI responses
+- Fixed player images - all 24 players now have ATP Tour profile photos
+- Fixed social media display with proper @ handling (no double @@)
+- Fixed article URLs - removed unreliable AI-generated URLs
+- Added `/api/refresh/images` endpoint for image ingestion
+- Updated all player social media handles with verified data

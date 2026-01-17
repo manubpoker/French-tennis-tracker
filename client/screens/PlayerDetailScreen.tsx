@@ -15,6 +15,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { PlayersStackParamList } from "@/navigation/PlayersStackNavigator";
 import { Player, getRankingTier } from "@shared/types/tennis";
+import { getFullAssetUrl, formatTwitterHandle, getTwitterUrl, getInstagramUrl } from "@/lib/assets";
 
 type RouteType = RouteProp<PlayersStackParamList, "PlayerDetail">;
 type NavigationProp = NativeStackNavigationProp<PlayersStackParamList>;
@@ -75,7 +76,7 @@ export default function PlayerDetailScreen() {
         {player.imageUrl && !imageError ? (
           <View style={styles.imageContainer}>
             <Image
-              source={{ uri: player.imageUrl }}
+              source={{ uri: getFullAssetUrl(player.imageUrl) }}
               style={styles.playerImage}
               contentFit="cover"
               onError={() => setImageError(true)}
@@ -115,18 +116,18 @@ export default function PlayerDetailScreen() {
               {player.twitterHandle ? (
                 <Pressable
                   style={[styles.socialButton, { backgroundColor: theme.backgroundElevated }]}
-                  onPress={() => Linking.openURL(`https://x.com/${player.twitterHandle}`)}
+                  onPress={() => Linking.openURL(getTwitterUrl(player.twitterHandle))}
                 >
                   <Feather name="twitter" size={16} color={theme.textDefault} />
                   <ThemedText style={[styles.socialText, { color: theme.textDefault }]}>
-                    @{player.twitterHandle}
+                    {formatTwitterHandle(player.twitterHandle)}
                   </ThemedText>
                 </Pressable>
               ) : null}
               {player.instagramHandle ? (
                 <Pressable
                   style={[styles.socialButton, { backgroundColor: theme.backgroundElevated }]}
-                  onPress={() => Linking.openURL(`https://instagram.com/${player.instagramHandle}`)}
+                  onPress={() => Linking.openURL(getInstagramUrl(player.instagramHandle))}
                 >
                   <Feather name="instagram" size={16} color={theme.textDefault} />
                   <ThemedText style={[styles.socialText, { color: theme.textDefault }]}>

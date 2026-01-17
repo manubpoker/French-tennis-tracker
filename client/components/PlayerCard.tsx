@@ -12,6 +12,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { Player, getRankingTier, getFormIndicator } from "@shared/types/tennis";
+import { getFullAssetUrl } from "@/lib/assets";
 
 interface PlayerCardProps {
   player: Player;
@@ -47,7 +48,8 @@ export function PlayerCard({ player, onPress }: PlayerCardProps) {
 
   const formIndicator = getFormIndicator(player.recentMatches, player.id);
   const rankChange = player.previousRanking ? player.previousRanking - player.ranking : 0;
-  const hasValidImage = player.imageUrl && !imageError;
+  const fullImageUrl = getFullAssetUrl(player.imageUrl);
+  const hasValidImage = fullImageUrl && !imageError;
 
   return (
     <AnimatedPressable
@@ -67,7 +69,7 @@ export function PlayerCard({ player, onPress }: PlayerCardProps) {
         {hasValidImage ? (
           <View style={styles.imageContainer}>
             <Image
-              source={{ uri: player.imageUrl }}
+              source={{ uri: fullImageUrl }}
               style={styles.playerImage}
               contentFit="cover"
               onError={() => setImageError(true)}
