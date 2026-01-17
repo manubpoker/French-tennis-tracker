@@ -29,16 +29,14 @@ function getCurrentDate(): string {
 
 function getFrenchPlayersPrompt(): string {
   const currentDate = getCurrentDate();
-  return `Today is ${currentDate}. Search for French tennis players in the current ATP rankings top 200. List their names, current rankings, points, and find their Wikipedia image URL.
+  return `Today is ${currentDate}. Search for French tennis players in the current ATP rankings top 200. List their names, current rankings, and points.
 
 IMPORTANT: Include their complete 2025 season statistics (wins, losses, titles won in 2025).
 
-For social media, find each player's official X (Twitter) handle and Instagram handle if they have one.
-
-For imageUrl, search Wikipedia for each player and get the main profile image URL (commons.wikimedia.org or upload.wikimedia.org format). If no Wikipedia image exists, use an empty string.
+DO NOT include imageUrl - leave it empty. We will fetch images separately.
 
 Return a JSON object:
-{"players":[{"id":"firstname-lastname","name":"Full Name","firstName":"First","lastName":"Last","ranking":15,"previousRanking":16,"points":3200,"country":"France","countryCode":"FRA","birthDate":"1996-05-07","age":28,"height":"185cm","weight":"77kg","turnedPro":2015,"plays":"Right-handed","imageUrl":"https://upload.wikimedia.org/wikipedia/commons/...","twitterHandle":"playername","instagramHandle":"playername","statistics":{"ytdWins":25,"ytdLosses":12,"careerWins":250,"careerLosses":150,"ytdTitles":1,"careerTitles":5,"careerHighRanking":10,"careerHighRankingDate":"2023","currentStreak":{"type":"W","count":2}},"recentMatches":[]}]}`;
+{"players":[{"id":"firstname-lastname","name":"Full Name","firstName":"First","lastName":"Last","ranking":15,"previousRanking":16,"points":3200,"country":"France","countryCode":"FRA","birthDate":"1996-05-07","age":28,"height":"185cm","weight":"77kg","turnedPro":2015,"plays":"Right-handed","imageUrl":"","twitterHandle":"","instagramHandle":"","statistics":{"ytdWins":25,"ytdLosses":12,"careerWins":250,"careerLosses":150,"ytdTitles":1,"careerTitles":5,"careerHighRanking":10,"careerHighRankingDate":"2023","currentStreak":{"type":"W","count":2}},"recentMatches":[]}]}`;
 }
 
 function getMatchesPrompt(): string {
