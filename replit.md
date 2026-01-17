@@ -88,10 +88,15 @@ An iOS app that tracks the performance, statistics, past results, live and futur
 
 ## Recent Changes
 - Changed sync interval from 15 minutes to 24 hours
-- Added date awareness to all AI queries (system knows current date: Jan 16, 2026)
+- Added date awareness to all AI queries (system knows current date: Jan 17, 2026)
 - Added 2025 season statistics to historical stats pull
 - Added sports news article feeds for scheduled matches from reputable sources (ESPN, ATP Tour, L'Equipe, etc.)
 - Made Schedule tab the default landing tab
 - Live tab red dot now only appears when actual live matches are happening
 - Added Article type and articles field to Match schema
 - Updated ScheduleScreen with expandable articles section per match
+- Added social media fields (twitterHandle, instagramHandle) to player schema
+- Added X (Twitter) and Instagram profile links to player detail pages
+- Created `/api/refresh/deep` endpoint for comprehensive data refresh including historical stats
+- Fixed historical stats ingestion to properly populate player statistics
+- Improved JSON parsing with better error handling for AI responses
